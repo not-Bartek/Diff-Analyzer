@@ -53,7 +53,7 @@ fun App() {
             Image(
                 painter = painterResource(Res.drawable.background),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop
             )
 
