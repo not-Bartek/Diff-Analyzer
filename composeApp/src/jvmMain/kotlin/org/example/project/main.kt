@@ -13,15 +13,15 @@ import java.awt.Dimension
 fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Code Changes Analyzer",
+        title = "Diff Analyzer",
         state = rememberWindowState(
-            size = DpSize(width = 1000.dp, height = 618.dp)
+            size = DpSize(width = 1200.dp, height = 741.dp)
         ) ,
         icon = painterResource(Res.drawable.diff)
 
     ) {
         window.minimumSize = Dimension(809, 500)
-
+        window.background = java.awt.Color(0x001029)
         App()
     }
 }

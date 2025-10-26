@@ -44,6 +44,13 @@ fun App() {
     MaterialTheme {
         var code by remember {mutableStateOf("import System\nint main() {\n\tConsole.WriteLine(\"HelloWorld\");\n}")}
         var showPopup by remember { mutableStateOf(false) }
+        var changes by remember {mutableStateOf("")}
+        val analyzer = DiffAnalyzer()
+
+        var prompt by remember {mutableStateOf("""
+            Analyze changes of this code, notation: plus sign means added line, minus sign means deleted line.
+            $changes
+            """.trimIndent())}
         Box (
             modifier = Modifier
                 .fillMaxSize()
@@ -86,10 +93,10 @@ fun App() {
                         .fillMaxWidth()
                         .fillMaxHeight(0.8f)
                         .padding(16.dp)
-                        .background(Color(0xB5686868), shape = RoundedCornerShape(12.dp),)
+                        .background(Color(0x88000000), shape = RoundedCornerShape(12.dp),)
                         .border(
                             width = 3.dp,
-                            color = Color(0xFF686868),
+                            color = Color(0xB0282828),
                             shape = RoundedCornerShape(12.dp)
                         )
                         .padding(10.dp)
@@ -127,23 +134,24 @@ fun App() {
                         .align(Alignment.CenterHorizontally)
                         .padding(16.dp)
                         .border(2.dp, Color(0xFFFF4C7C), RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(Color(0xA8FF4C7C), RoundedCornerShape(20.dp))
-                        .clickable { showPopup = true }
+                        .clickable(enabled = !showPopup) {
+
+                            changes = analyzer.analyze(code)
+                            prompt = "Analyze changes of this code, notation: plus sign means added line, minus sign means deleted line.\n$changes"
+                            showPopup = true
+
+                        }
                         .padding(horizontal = 24.dp, vertical = 12.dp),
+
+
                 ) {
                     Text("Analyze Changes", color = Color.White)
                 }
 
             }
-            var prompt by remember {mutableStateOf("""
-            Analyze changes of this code, notation: plus sign means added line, minus sign means
-            deleted line.
-            +    Console.WriteLine(\"Hello World\");
-            +    for(int i = 0; i < n; i++) {
-            +        Console.WriteLine(i);
-            +    }
-            -    Console.WriteLine(\"Hello Wrodl\");
-            """.trimIndent())}
+
             var response by remember {mutableStateOf("Form a prompt")}
             var dotCount by remember { mutableStateOf(0) }
             var thinking by remember { mutableStateOf(false) }
@@ -314,7 +322,6 @@ fun App() {
                             }
                         }
                     }
-
                 }
             }
         }
