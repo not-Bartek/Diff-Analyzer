@@ -32,6 +32,7 @@ import changesllm.composeapp.generated.resources.background
 import changesllm.composeapp.generated.resources.compose_multiplatform
 import changesllm.composeapp.generated.resources.diff
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -45,7 +46,10 @@ fun App() {
         var code by remember {mutableStateOf("import System\nint main() {\n\tConsole.WriteLine(\"HelloWorld\");\n}")}
         var showPopup by remember { mutableStateOf(false) }
         var changes by remember {mutableStateOf("")}
+        var base by remember {mutableStateOf("import System\nint main() {\n\tConsole.WriteLine(\"HelloWorld\");\n}")}
         val analyzer = DiffAnalyzer()
+        val client = LLMClient()
+        val scope = rememberCoroutineScope()
 
         var prompt by remember {mutableStateOf("""
             Analyze changes of this code, notation: plus sign means added line, minus sign means deleted line.
@@ -138,8 +142,8 @@ fun App() {
                         .background(Color(0xA8FF4C7C), RoundedCornerShape(20.dp))
                         .clickable(enabled = !showPopup) {
 
-                            changes = analyzer.analyze(code)
-                            prompt = "Analyze changes of this code, notation: plus sign means added line, minus sign means deleted line.\n$changes"
+                            changes = analyzer.analyze(code, base)
+                            prompt = "Analyze changes of this code, notation: plus sign means added line, minus sign means deleted line.\n$changes\nContext:\n$code"
                             showPopup = true
 
                         }
@@ -155,7 +159,6 @@ fun App() {
             var response by remember {mutableStateOf("Form a prompt")}
             var dotCount by remember { mutableStateOf(0) }
             var thinking by remember { mutableStateOf(false) }
-            var dots by remember { mutableStateOf("") }
 
             LaunchedEffect(Unit) {
                 while (true) {
@@ -218,8 +221,8 @@ fun App() {
                                         backgroundColor = Color(0xAAE00D7A)
                                     )
                                     CompositionLocalProvider(LocalTextSelectionColors provides customSelectionColors) {
-                                        BasicTextField(value = prompt,
-                                            onValueChange = { prompt = it },
+                                        BasicTextField(value = prompt.replace("\t", "    "),
+                                            onValueChange = { prompt = it.replace("    ", "\t") },
                                             textStyle = TextStyle(
                                                 color = Color.White,
                                                 fontFamily = FontFamily.Monospace,
@@ -240,7 +243,9 @@ fun App() {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Button(onClick = { showPopup = false }, colors = ButtonDefaults.buttonColors(
+                                    Button(onClick = { showPopup = false
+
+                                                     }, colors = ButtonDefaults.buttonColors(
                                         containerColor = Color(0xA1FF50B8),
                                         contentColor = Color.White
                                     )) {
@@ -248,10 +253,14 @@ fun App() {
 
                                     }
                                     Button(onClick = {
-                                        println(prompt)
                                         response = "Thinking"
-                                        thinking = true
-                                        //TODO(LLM integration through Koog)
+                                        base = code
+                                        scope.launch {
+                                            thinking = true
+                                            response = client.response(prompt)
+                                            thinking = false
+                                        }
+
                                                      }, colors = ButtonDefaults.buttonColors(
                                         containerColor = Color(0xAE161BFF),
                                         contentColor = Color.White
