@@ -20,6 +20,7 @@ kotlin {
             implementation(compose.components.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation("ai.koog:koog-agents:0.5.0")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
